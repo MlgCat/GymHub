@@ -1,25 +1,36 @@
 "use strict";
-//const geminiApiKey = defineSecret("GEMINI_API_KEY");
-var _a;
+var _a, _b;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateWorkout = void 0;
 const https_1 = require("firebase-functions/v2/https");
+//import { defineSecret } from "firebase-functions/params";
+const app_1 = require("firebase-admin/app");
+const firestore_1 = require("firebase-admin/firestore");
 const zod_1 = require("zod");
 require("dotenv/config");
 //const geminiApiKey = defineSecret("GEMINI_API_KEY");
 const geminiApiKey = (_a = process.env.API_KEY) !== null && _a !== void 0 ? _a : "";
+const LIMIT = Number((_b = process.env.LIMIT) !== null && _b !== void 0 ? _b : 0);
 const GEMINI_MODEL = "gemini-3.8-flash";
 const GEMINI_FALLBACK1 = "gemini-3.5-flash-lite";
 const GEMINI_FALLBACK2 = "gemini-3.1-flash-lite";
-const MODELS = [/*GEMINI_MODEL*/ , GEMINI_FALLBACK1, GEMINI_FALLBACK2];
+//3.8 non usato perchè quasi sempre non disponibile
+const MODELS = [GEMINI_FALLBACK1, GEMINI_FALLBACK2];
 const RETRYABLE = [429, 500, 503, 504]; // ritento sullo stesso modello
 const NEXT_MODEL = [400, 404]; // passo subito al modello successivo
 const PER_CALL_TIMEOUT_MS = 20000;
 const TOTAL_BUDGET_MS = 50000; // il client Android scade a ~70s
+const WINDOW_MS = 60 * 60 * 1000; // limite di 1 ora
+const MUSCLE_GROUPS = ["petto", "dorso", "spalle", "bicipiti", "tricipiti", "gambe", "glutei", "addome"];
+const EQUIPMENT = ["manubri", "bilanciere", "macchinari", "cavi", "corpo libero", "kettlebell", "elastici", "panca", "palestra completa"];
+const EXPERIENCE_LEVELS = ["principiante", "intermedio", "avanzato"];
+(0, app_1.initializeApp)();
+const db = (0, firestore_1.getFirestore)();
 const RequestSchema = zod_1.z.object({
     goal: zod_1.z.string().min(1).max(200),
-    experienceLevel: zod_1.z.enum(["principiante", "intermedio", "avanzato"]),
-    equipment: zod_1.z.array(zod_1.z.string().max(100)).max(20),
+    experienceLevel: zod_1.z.enum(EXPERIENCE_LEVELS),
+    muscleGroups: zod_1.z.array(zod_1.z.enum(MUSCLE_GROUPS)).max(15),
+    equipment: zod_1.z.array(zod_1.z.enum(EQUIPMENT)).max(20),
     limitations: zod_1.z.array(zod_1.z.string().max(100)).max(10),
     additionalRequests: zod_1.z.string().max(500),
 });
@@ -62,10 +73,39 @@ exports.generateWorkout = (0, https_1.onCall)({
     //secrets: [geminiApiKey],
     region: "europe-west1",
 }, async (request) => {
+    var _a;
     console.log("[generateWorkout] invocata");
-    if (!request.auth) {
-        throw new https_1.HttpsError("unauthenticated", "Login richiesto.");
+    try {
+        if (!request.auth || !((_a = request.auth) === null || _a === void 0 ? void 0 : _a.uid)) {
+            throw new https_1.HttpsError("unauthenticated", "Login richiesto.");
+        }
     }
+    catch (e) {
+        errorHandler(e);
+    }
+    const uid = request.auth.uid;
+    const ref = db.doc(`users/${uid}`);
+    const remaining = await db.runTransaction(async (tx) => {
+        var _a, _b, _c;
+        const snap = await tx.get(ref);
+        const now = Date.now();
+        const rl = (_a = snap.data()) === null || _a === void 0 ? void 0 : _a.rateLimit;
+        const start = (_c = (_b = rl === null || rl === void 0 ? void 0 : rl.windowStart) === null || _b === void 0 ? void 0 : _b.toMillis()) !== null && _c !== void 0 ? _c : 0;
+        try {
+            if (now - start > WINDOW_MS) {
+                tx.set(ref, { rateLimit: { windowStart: firestore_1.Timestamp.fromMillis(now), count: 1 } }, { merge: true });
+                return LIMIT - 1;
+            }
+            if (rl.count >= LIMIT) {
+                throw new https_1.HttpsError("resource-exhausted", "Limite raggiunto, riprova più tardi");
+            }
+            tx.update(ref, { "rateLimit.count": firestore_1.FieldValue.increment(1) });
+            return LIMIT - rl.count - 1;
+        }
+        catch (e) {
+            errorHandler(e);
+        }
+    });
     const input = RequestSchema.safeParse(request.data);
     if (!input.success) {
         throw new https_1.HttpsError("invalid-argument", "Dati non validi.", input.error.flatten());
@@ -118,6 +158,9 @@ function buildPrompt(input) {
     const equipment = input.equipment.length > 0
         ? input.equipment.join(", ")
         : "nessuna attrezzatura (corpo libero)";
+    const muscleGroups = input.muscleGroups.length > 0
+        ? input.muscleGroups.join(", ")
+        : "tutto il corpo";
     const limitations = input.limitations.length > 0 ? input.limitations.join(", ") : "nessuna";
     const extra = input.additionalRequests.trim() || "nessuna";
     const system = [
@@ -131,11 +174,13 @@ function buildPrompt(input) {
     const user = [
         "Crea una scheda di allenamento con questi dati:",
         `Obiettivo: ${input.goal}`,
+        `Gruppi muscolari da allenare: ${muscleGroups}`,
         `Livello di esperienza: ${input.experienceLevel}`,
         `Attrezzatura disponibile: ${equipment}`,
         `Limitazioni: ${limitations}`,
         `Richieste aggiuntive: ${extra}`,
     ].join("\n");
+    console.log(`Prompt:\nSustem: ${system}\nUser: ${user}`);
     return { system, user };
 }
 function extractText(candidate) {

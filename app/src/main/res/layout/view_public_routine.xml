@@ -36,4 +36,17 @@
             android:textSize="14sp" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/buttonFavorite"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Aggiungi ai preferiti"
+        android:src="@drawable/ic_star_border"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
+        app:tint="?attr/colorPrimary" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

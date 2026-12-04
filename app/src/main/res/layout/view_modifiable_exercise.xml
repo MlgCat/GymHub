@@ -8,30 +8,33 @@
     android:padding="12dp">
 
     <LinearLayout
-        android:id="@+id/exerciseLabel"
-        android:layout_width="wrap_content"
+        android:id="@+id/personalRoutineLabel"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
         android:orientation="vertical"
         android:paddingLeft="20dp"
-        app2:layout_constraintTop_toTopOf="parent"
-        tools:layout_constraintBottom_toBottomOf="parent"
-        tools:layout_editor_absoluteX="12dp">
+        app2:layout_constraintBottom_toBottomOf="parent"
+        app2:layout_constraintEnd_toStartOf="@id/btnEdit"
+        app2:layout_constraintStart_toStartOf="parent"
+        app2:layout_constraintTop_toTopOf="parent">
 
         <TextView
             android:id="@+id/exerciseName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Nome Esercizio"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:text="Titolo Principale"
             android:textAppearance="?attr/textAppearanceListItem"
             android:textSize="16sp"
-            android:textStyle="bold"
-            app:layout_constraintVertical_chainStyle="packed" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/exerciseRepsAndSets"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Reps x Sets"
+            android:text="Sottotitolo o descrizione"
             android:textAppearance="?attr/textAppearanceListItemSecondary"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="14sp" />

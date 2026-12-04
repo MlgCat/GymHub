@@ -13,6 +13,14 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import androidx.databinding.Bindable
 import androidx.databinding.PropertyChangeRegistry
+import com.example.progetto_rosso_iacopo.data.model.Difficulty
+import com.example.progetto_rosso_iacopo.data.model.Equipment
+import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
+import com.example.progetto_rosso_iacopo.data.model.equipmentToLabel
+import com.example.progetto_rosso_iacopo.data.model.muscleGroupToLabel
+import com.example.progetto_rosso_iacopo.data.model.withDerivedFields
+import kotlin.collections.map
+import kotlin.collections.toList
 
 
 class CreateRoutineViewModel : ViewModel()  {
@@ -23,8 +31,7 @@ class CreateRoutineViewModel : ViewModel()  {
     private val _creatorName: MutableLiveData<String> = MutableLiveData()
     val creatorName: LiveData<String> = _creatorName
     val _title: MutableLiveData<String> = MutableLiveData()
-    private val _description: MutableLiveData<String> = MutableLiveData()
-    var descriptionBinding by _description.asBindingProperty()
+    val _description: MutableLiveData<String> = MutableLiveData()
     val description : LiveData<String> = _description
 
     private val _exerciseList: MutableLiveData<List<Exercise>> = MutableLiveData()
@@ -47,7 +54,7 @@ class CreateRoutineViewModel : ViewModel()  {
     val currentRestTimeSeconds : LiveData<Long> = _currentRestTimeSeconds
 
     private val _currentDescription: MutableLiveData<String> = MutableLiveData()
-    var currentDescriptionBinding by _currentName.asBindingProperty()
+    var currentDescriptionBinding by _currentDescription.asBindingProperty()
     val currentDescription : LiveData<String> = _currentDescription
     private val _saveStatus = MutableLiveData<SaveResult>()
     val saveStatus: LiveData<SaveResult> = _saveStatus
@@ -55,6 +62,22 @@ class CreateRoutineViewModel : ViewModel()  {
     val isRoutinePublic: MutableLiveData<Boolean> = MutableLiveData()
 
     val editedExerciseNum: MutableLiveData<Int?> = MutableLiveData(null)
+
+    val descriptionVisible : MutableLiveData<Boolean> = MutableLiveData(false)
+
+    var ExerciseDescriptionVisible : MutableLiveData<Boolean> = MutableLiveData(false)
+
+    val _difficulty: MutableLiveData<Difficulty> = MutableLiveData()
+    val _muscleGroups: MutableLiveData<Set<MuscleGroup>> = MutableLiveData()
+    val _equipment: MutableLiveData<Set<Equipment>> = MutableLiveData()
+
+    fun toggleDescription(){
+        descriptionVisible.value = !(descriptionVisible.value?:false)
+    }
+
+    fun toggleExerciseDescription(){
+        ExerciseDescriptionVisible.value = !(ExerciseDescriptionVisible.value?:false)
+    }
 
     lateinit var routine: WorkoutRoutine
 
@@ -107,6 +130,9 @@ class CreateRoutineViewModel : ViewModel()  {
         val userName = currentUser?.displayName ?: "Allenatore Anonimo"
         val list = _exerciseList.value ?: emptyList()
         val db = FirebaseFirestore.getInstance()
+        val difficulty = _difficulty.value.toString() ?: "BEGINNER"
+        val muscleGroups = _muscleGroups.value?.map{ it.muscleGroupToLabel() } ?: emptyList<String>()
+        val equipment = _equipment.value?.map{ it.equipmentToLabel() } ?: emptyList<String>()
         val newDocumentRef = db.collection("workoutroutines").document()
         val id = newDocumentRef.id
         val newRoutine = WorkoutRoutine(
@@ -116,8 +142,11 @@ class CreateRoutineViewModel : ViewModel()  {
             title=title,
             description=description,
             isPublic=isPublic,
-            exerciseList = list
-            )
+            exerciseList = list,
+            difficulty = difficulty,
+            muscleGroups = muscleGroups,
+            equipment = equipment,
+            ).withDerivedFields()
         newDocumentRef.set(newRoutine)
             .addOnSuccessListener {
                 android.util.Log.d("FIREBASE_DEBUG", "Salvato su Firebase con l'ID di Firestore: $id")
@@ -170,7 +199,18 @@ class CreateRoutineViewModel : ViewModel()  {
         editedExerciseNum.value = null
         resetFields()
     }
+
+    fun setDifficulty(d: Difficulty) { _difficulty.value = d }
+
+    // gruppi muscolari: selezione multipla
+
+    fun toggleMuscleGroup(group: MuscleGroup) {
+        val current = _muscleGroups.value.orEmpty()
+        _muscleGroups.value = if (group in current) current - group else current + group
+    }
 }
+
+
 
 
 

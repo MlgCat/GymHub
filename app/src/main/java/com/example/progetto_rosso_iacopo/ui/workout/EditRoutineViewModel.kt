@@ -4,8 +4,10 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.example.progetto_rosso_iacopo.data.model.Difficulty
 import com.example.progetto_rosso_iacopo.data.model.Exercise
 import com.example.progetto_rosso_iacopo.data.model.Exercise.Companion.invoke
+import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
 import com.example.progetto_rosso_iacopo.data.model.WorkoutRoutine
 import com.example.progetto_rosso_iacopo.utils.FetchResult
 import com.example.progetto_rosso_iacopo.utils.asBindingProperty
@@ -13,6 +15,9 @@ import com.example.progetto_rosso_iacopo.utils.fetch
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlin.collections.minus
+import kotlin.collections.orEmpty
+import kotlin.collections.plus
 import kotlin.math.log
 
 class EditRoutineViewModel: ViewModel() {
@@ -24,7 +29,7 @@ class EditRoutineViewModel: ViewModel() {
     val creatorName: LiveData<String> = _creatorName
 
     val title: MutableLiveData<String> = MutableLiveData()
-    private val _description: MutableLiveData<String> = MutableLiveData()
+    val _description: MutableLiveData<String> = MutableLiveData()
     var descriptionBinding by _description.asBindingProperty()
     val description: LiveData<String> = _description
 
@@ -47,8 +52,8 @@ class EditRoutineViewModel: ViewModel() {
     var currentRestTimeSecondsBinding by _currentRestTimeSeconds.asBindingProperty()
     val currentRestTimeSeconds: LiveData<Long> = _currentRestTimeSeconds
 
-    private val _currentDescription: MutableLiveData<String> = MutableLiveData()
-    var currentDescriptionBinding by _currentName.asBindingProperty()
+    val _currentDescription: MutableLiveData<String> = MutableLiveData()
+    var currentDescriptionBinding by _currentDescription.asBindingProperty()
     val currentDescription: LiveData<String> = _currentDescription
     private val _saveStatus = MutableLiveData<SaveResult>()
     val saveStatus: LiveData<SaveResult> = _saveStatus
@@ -63,6 +68,31 @@ class EditRoutineViewModel: ViewModel() {
     val result: LiveData<FetchResult> = _result
 
     lateinit var workout: WorkoutRoutine
+
+    val descriptionVisible : MutableLiveData<Boolean> = MutableLiveData(false)
+
+    var ExerciseDescriptionVisible : MutableLiveData<Boolean> = MutableLiveData(false)
+
+    val _difficulty: MutableLiveData<Difficulty> = MutableLiveData()
+
+    val _muscleGroups: MutableLiveData<Set<MuscleGroup>> = MutableLiveData()
+
+    fun setDifficulty(d: Difficulty) { _difficulty.value = d }
+
+    // gruppi muscolari: selezione multipla
+
+    fun toggleMuscleGroup(group: MuscleGroup) {
+        val current = _muscleGroups.value.orEmpty()
+        _muscleGroups.value = if (group in current) current - group else current + group
+    }
+
+    fun toggleDescription(){
+        descriptionVisible.value = !(descriptionVisible.value?:false)
+    }
+
+    fun toggleExerciseDescription(){
+        ExerciseDescriptionVisible.value = !(ExerciseDescriptionVisible.value?:false)
+    }
 
     fun addExerciseToList() {
         val name = _currentName.value?.trim()

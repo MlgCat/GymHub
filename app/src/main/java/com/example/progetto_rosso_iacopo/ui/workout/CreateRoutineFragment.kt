@@ -66,7 +66,7 @@ class CreateRoutineFragment : Fragment() {
                 is SaveResult.Success -> {
                     Toast.makeText(context, "Scheda salvata con successo!", Toast.LENGTH_LONG).show()
                     val bundle = Bundle().apply{ putString("routineId",viewModel.routine.id) }
-                    findNavController().navigate(R.id.action_editRoutineFragment_to_routineDetailFragment, bundle)
+                    findNavController().navigate(R.id.action_addWorkoutFragment_to_routineDetailFragment, bundle)
                 }
                 is SaveResult.ValidationError -> {
                     Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()

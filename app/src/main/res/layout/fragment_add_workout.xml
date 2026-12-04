@@ -4,6 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
+        <import type="android.view.View" />
         <variable
             name="viewModel"
             type="com.example.progetto_rosso_iacopo.ui.workout.CreateRoutineViewModel" />
@@ -39,6 +40,42 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/textView">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleDescription"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@{viewModel.descriptionVisible ? `Nascondi descrizione` : `Mostra descrizione scheda`}"
+                app:icon="@{viewModel.descriptionVisible ? @drawable/ic_expand_less : @drawable/ic_expand_more}"
+                android:onClick="@{() -> viewModel.toggleDescription()}" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:visibility="@{viewModel.descriptionVisible ? View.VISIBLE : View.GONE}"
+                android:hint="@string/description_hint"
+                app:counterEnabled="true"
+                app:counterMaxLength="500"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/tilTitle">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top|start"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:maxLength="500"
+                    android:maxLines="4"
+                    android:minLines="2"
+                    android:text="@={viewModel._description}" />
+
+            </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputEditText
                 android:layout_width="match_parent"
@@ -118,6 +155,40 @@
                             android:text="@={viewModel.currentRestTimeSecondsBinding}"
                             android:textAlignment="center"
                             android:textSize="16sp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnToggleExerciseDescription"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@{viewModel.ExerciseDescriptionVisible ? `Nascondi descrizione` : `Mostra descrizione esercizio`}"
+                            app:icon="@{viewModel.ExerciseDescriptionVisible ? @drawable/ic_expand_less : @drawable/ic_expand_more}"
+                            android:onClick="@{() -> viewModel.toggleExerciseDescription()}" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:hint="Descrizione esercizio (facoltativa)"
+                            android:visibility="@{viewModel.ExerciseDescriptionVisible ? View.VISIBLE : View.GONE}"
+                            app:boxBackgroundMode="outline">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editExerciseDescription"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="top|start"
+                                android:inputType="textMultiLine|textCapSentences"
+                                android:minLines="2"
+                                android:maxLines="5"
+                                android:text="@={viewModel.currentDescriptionBinding}" />
+
+                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </LinearLayout>
 

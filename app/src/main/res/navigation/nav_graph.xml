@@ -101,6 +101,10 @@
         android:id="@+id/addWorkoutFragment"
         android:name="com.example.progetto_rosso_iacopo.ui.workout.CreateRoutineFragment"
         android:label="Crea una nuova scheda di allenamento"
-        tools:layout="@layout/fragment_add_workout" />
+        tools:layout="@layout/fragment_add_workout" >
+        <action
+            android:id="@+id/action_addWorkoutFragment_to_routineDetailFragment"
+            app2:destination="@id/routineDetailFragment" />
+    </fragment>
 
 </navigation>

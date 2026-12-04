@@ -140,6 +140,101 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMuscleGroups"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Gruppi muscolari da allenare"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:layout_marginTop="16dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Puoi selezionare più di un'opzione (nessuna selezione = tutto il corpo)"
+                        android:textSize="12sp"
+                        android:textStyle="italic"
+                        android:layout_marginBottom="4dp" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutGruppiMuscolari"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <CheckBox
+                            android:id="@+id/checkPetto"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="petto"
+                            android:text="Petto" />
+
+                        <CheckBox
+                            android:id="@+id/checkDorso"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="dorso"
+                            android:text="Dorso" />
+
+                        <CheckBox
+                            android:id="@+id/checkSpalle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="spalle"
+                            android:text="Spalle" />
+
+                        <CheckBox
+                            android:id="@+id/checkBicipiti"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="bicipiti"
+                            android:text="Bicipiti" />
+
+                        <CheckBox
+                            android:id="@+id/checkTricipiti"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="tricipiti"
+                            android:text="Tricipiti" />
+
+                        <CheckBox
+                            android:id="@+id/checkGambe"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="gambe"
+                            android:text="Gambe" />
+
+                        <CheckBox
+                            android:id="@+id/checkGlutei"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="glutei"
+                            android:text="Glutei" />
+
+                        <CheckBox
+                            android:id="@+id/checkAddome"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:tag="addome"
+                            android:text="Addome" />
+                    </LinearLayout>
+                </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
             <!-- ATTREZZATURA DISPONIBILE (scelta multipla) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardEquipment"

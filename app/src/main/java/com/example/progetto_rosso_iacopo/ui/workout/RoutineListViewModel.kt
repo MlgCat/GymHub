@@ -5,33 +5,89 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.firebase.auth.auth
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asLiveData
+import androidx.lifecycle.viewModelScope
+import com.example.progetto_rosso_iacopo.data.Favorites
+import com.example.progetto_rosso_iacopo.data.model.Difficulty
+import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
 import com.example.progetto_rosso_iacopo.data.model.WorkoutRoutine
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.example.progetto_rosso_iacopo.utils.FetchResult
+import com.example.progetto_rosso_iacopo.utils.RoutineFilters
+import com.example.progetto_rosso_iacopo.utils.SortBy
+import com.example.progetto_rosso_iacopo.utils.applyFilters
 import com.example.progetto_rosso_iacopo.utils.fetch
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.count
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.collections.emptyList
 
 class RoutineListViewModel: ViewModel() {
     val db = FirebaseFirestore.getInstance()
     val currentUser = FirebaseAuth.getInstance().currentUser
     val currentUserId = currentUser?.uid
-    private val _routines: MutableLiveData<List<WorkoutRoutine>> = MutableLiveData()
-    val routines: LiveData<List<WorkoutRoutine>> = _routines
+    private val _routines: MutableStateFlow<List<WorkoutRoutine>> = MutableStateFlow<List<WorkoutRoutine>>(emptyList())
+    val routines: StateFlow<List<WorkoutRoutine>> = _routines
 
     private val _result: MutableLiveData<FetchResult> = MutableLiveData()
+
     val result: LiveData<FetchResult> = _result
+    val favoritesRepo: Favorites = Favorites()
+
+    val repo = db.collection("workoutroutines")
+
+    private val _query = MutableStateFlow("")      // anche private: oggi è pubblico
+    val query:StateFlow<String> = _query.asStateFlow()
+
+    private val _filters = MutableStateFlow(RoutineFilters())
+    val filters: StateFlow<RoutineFilters> = _filters
+
+    fun setQuery(q: String) = _filters.update { it.copy(query = q) }
+
+
+    @OptIn(FlowPreview::class)
+    private val filtersFlow: Flow<RoutineFilters> = combine(
+        _filters,
+        _query.debounce { if (it.isEmpty()) 0L else 250L }.distinctUntilChanged()
+    ) { f, q -> f.copy(query = q) }
+
+    val favorites: StateFlow<Set<String>> = favoritesRepo.observeFavorites()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    fun onFavoriteClick(routineId: String) = viewModelScope.launch {
+        try {
+            favoritesRepo.setFavorite(routineId, routineId !in favorites.value)
+        } catch (e: Exception) {
+            _result.value = FetchResult.FirebaseError("Impossibile aggiornare i preferiti")
+        }
+    }
+
 
     fun fetchPersonalRoutines(){
-        val routinesRef = db.collection("workoutroutines")
-        routinesRef.whereEqualTo("creatorId", currentUserId).fetch(
+        repo.whereEqualTo("creatorId", currentUserId).fetch(
             {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java)},
             _result)
     }
 
     fun fetchPublicRoutines(){
-        val routinesRef = db.collection("workoutroutines")
-        routinesRef.whereEqualTo("public", true).fetch(
+        repo.whereEqualTo("public", true).fetch(
             {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java)},
             _result)
     }
@@ -48,5 +104,18 @@ class RoutineListViewModel: ViewModel() {
             .addOnSuccessListener { _result.value = FetchResult.Success }
             .addOnFailureListener { e-> _result.value = FetchResult.FirebaseError(e.localizedMessage) }
     }
+
+    fun toggleMuscle(m: String) = _filters.update {
+        it.copy(muscleGroups = it.muscleGroups.toggle(m))
+    }
+    fun toggleDifficulty(d: String) = _filters.update {
+        it.copy(difficulties = it.difficulties.toggle(d))
+    }
+    fun setMaxDuration(min: Int?) = _filters.update { it.copy(maxDurationMin = min) }
+    fun setSort(s: SortBy) = _filters.update { it.copy(sortBy = s) }
+    fun reset() { _filters.value = RoutineFilters() }
+    private fun <T> Set<T>.toggle(x: T) = if (x in this) this - x else this + x
+    val filteredRoutines= combine(_routines, filtersFlow) { list, f -> list.applyFilters(f) }
+        .flowOn(Dispatchers.Default)
 }
 
