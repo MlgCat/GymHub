@@ -42,7 +42,7 @@ class DashboardFragment : Fragment() {
         binding.btnPersonalRoutines.setOnClickListener { findNavController().navigate(R.id.action_dashboardFragment_to_routineListFragment) }
         binding.btnExploreRoutines.setOnClickListener { findNavController().navigate(R.id.action_dashboardFragment_to_publicRoutineListFragment) }
         binding.btnGenerate.setOnClickListener { findNavController().navigate(R.id.action_dashboardFragment_to_generateRoutineFragment) }
-        binding.btnTest.setOnClickListener { viewModel.benchmark("",5) }
+        binding.btnTest.setOnClickListener { viewModel.benchmark(20) }
         val prefs = requireContext().getSharedPreferences(
                 "active-workout-state",
                 Context.MODE_PRIVATE

@@ -1,9 +1,7 @@
 package com.example.progetto_rosso_iacopo.debug
 import android.util.Log
 import com.example.progetto_rosso_iacopo.ui.generation.WorkoutGenerationRequest
-import com.google.firebase.Firebase
 import com.google.firebase.functions.FirebaseFunctions
-import com.google.firebase.functions.functions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.tasks.await
 data class InjectionCase(

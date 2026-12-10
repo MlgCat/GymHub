@@ -34,8 +34,9 @@ class RoutineListFragment: Fragment() {
 
     var _binding: FragmentRoutineListBinding? = null
     val binding: FragmentRoutineListBinding get() = _binding!!
+    private val muscleChips = mutableMapOf<String, Chip>()
 
-        override fun onCreateView(
+    override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
         savedInstanceState: Bundle?
@@ -50,9 +51,9 @@ class RoutineListFragment: Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val routineAdapter = PersonalRoutineAdapter(
-            onItemClick = {selectedRoutine-> onRoutineClicked(selectedRoutine)},
-            onDeleteClick = {selectedRoutine-> onDeleteClicked(selectedRoutine)},
-            onEditClick={selectedRoutine-> onEditClicked(selectedRoutine)}
+            onItemClick = { selectedRoutine -> onRoutineClicked(selectedRoutine) },
+            onDeleteClick = { selectedRoutine -> onDeleteClicked(selectedRoutine) },
+            onEditClick = { selectedRoutine -> onEditClicked(selectedRoutine) }
         )
         binding.rvRoutines.adapter = routineAdapter
         viewLifecycleOwner.lifecycleScope.launch {
@@ -63,55 +64,99 @@ class RoutineListFragment: Fragment() {
 
         viewModel.fetchPersonalRoutines()
         observeResults()
+        setupFilterBar()
     }
 
-        override fun onDestroyView() {
-                  // i chip appartengono alla vista distrutta
-            super.onDestroyView()
-            _binding=null
+    override fun onDestroyView() {
+        // i chip appartengono alla vista distrutta
+        super.onDestroyView()
+        _binding = null
+    }
+
+    fun observeResults() {
+        viewModel.result.observe(viewLifecycleOwner) { result ->
+            when (result) {
+                is FetchResult.Success -> {
+                    Log.d("Generic", "Scheda di allenamento trovate!")
+                }
+
+                is FetchResult.FirebaseError -> {
+                    Log.e("GenericError", "Errore: ${result.message}")
+                    findNavController().navigateUp()
+                }
+
+                is FetchResult.GenericError -> {
+                    Log.e("GenericError", "Errore: ${result.message}")
+                    findNavController().navigateUp()
+                }
+            }
+        }
+    }
+
+    fun onRoutineClicked(routine: WorkoutRoutine): Unit {
+        val bundle = Bundle().apply {
+            putString("routineId", routine.id)
+        }
+        findNavController().navigate(
+            R.id.action_routineListFragment_to_routineDetailFragment,
+            bundle
+        )
+    }
+
+    fun onEditClicked(routine: WorkoutRoutine): Unit {
+        val bundle = Bundle().apply {
+            putString("routineId", routine.id)
+        }
+        findNavController().navigate(
+            R.id.action_routineListFragment_to_editWorkoutFragment,
+            bundle
+        )
+    }
+
+    fun onDeleteClicked(routine: WorkoutRoutine): Unit {
+        viewModel.deleteRoutine(routine)
+    }
+    private fun setupFilterBar() {
+        // Ricerca testuale
+        binding.searchView.setOnQueryTextListener(object : androidx.appcompat.widget.SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(q: String?) = false
+            override fun onQueryTextChange(newText: String?): Boolean {
+                viewModel.setQuery(newText.orEmpty())
+                return true
+            }
+        })
+
+        // Chip rapidi dei gruppi muscolari
+        entries.forEach { g ->
+            muscleChips[g.muscleGroupToLabel()] = binding.chipsMuscles.addFilterChip(
+                g.muscleGroupToLabel().replaceFirstChar { it.uppercase() }
+            ) { viewModel.toggleMuscle(g.muscleGroupToLabel()) }
         }
 
-        fun observeResults() {
-            viewModel.result.observe(viewLifecycleOwner) { result ->
-                when (result) {
-                    is FetchResult.Success -> {
-                        Log.d("Generic", "Scheda di allenamento trovate!")
-                    }
+        // Bottom sheet e reset
+        binding.btnFilters.setOnClickListener {
+            FiltersBottomSheet().show(childFragmentManager, "filters")
+        }
+        binding.btnClearFilters.setOnClickListener { viewModel.reset() }
 
-                    is FetchResult.FirebaseError -> {
-                        Log.e("GenericError", "Errore: ${result.message}")
-                        findNavController().navigateUp()
+        // Stato -> UI
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.filters.collect { f ->
+                        muscleChips.forEach { (name, chip) -> chip.isChecked = name in f.muscleGroups }
+                        binding.btnFilters.text =
+                            if (f.activeCount > 0) "Filtri (${f.activeCount})" else "Filtri"
                     }
-
-                    is FetchResult.GenericError -> {
-                        Log.e("GenericError", "Errore: ${result.message}")
-                        findNavController().navigateUp()
+                }
+                launch {
+                    viewModel.query.collect { q ->
+                        if (binding.searchView.query.toString() != q) {
+                            binding.searchView.setQuery(q, false)
+                        }
                     }
                 }
             }
         }
-
-        fun onRoutineClicked(routine: WorkoutRoutine): Unit {
-            val bundle = Bundle().apply {
-                putString("routineId", routine.id)
-            }
-            findNavController().navigate(
-                R.id.action_routineListFragment_to_routineDetailFragment,
-                bundle
-            )
-        }
-
-        fun onEditClicked(routine: WorkoutRoutine): Unit {
-            val bundle = Bundle().apply {
-                putString("routineId", routine.id)
-            }
-            findNavController().navigate(
-                R.id.action_routineListFragment_to_editWorkoutFragment,
-                bundle
-            )
-        }
-
-        fun onDeleteClicked(routine: WorkoutRoutine): Unit {
-            viewModel.deleteRoutine(routine)
-        }
+    }
 }

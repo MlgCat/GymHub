@@ -49,7 +49,7 @@ class FiltersBottomSheet : BottomSheetDialogFragment() {
             durationChips[min] = binding.chipsDuration.addFilterChip(label) { viewModel.setMaxDuration(min) }
         }
 
-        listOf(SortBy.RECENT to "Più recenti", SortBy.POPULAR to "Più popolari").forEach { (s, label) ->
+        listOf(SortBy.RECENT to "Più recenti", SortBy.FAVORITES_FIRST to "I tuoi preferiti").forEach { (s, label) ->
             sortChips[s] = binding.chipsSort.addFilterChip(label) { viewModel.setSort(s) }
         }
 

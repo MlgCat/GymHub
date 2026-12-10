@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.collections.emptyList
@@ -58,7 +59,7 @@ class RoutineListViewModel: ViewModel() {
     private val _filters = MutableStateFlow(RoutineFilters())
     val filters: StateFlow<RoutineFilters> = _filters
 
-    fun setQuery(q: String) = _filters.update { it.copy(query = q) }
+    fun setQuery(q: String) { _query.value = q }
 
 
     @OptIn(FlowPreview::class)
@@ -115,7 +116,7 @@ class RoutineListViewModel: ViewModel() {
     fun setSort(s: SortBy) = _filters.update { it.copy(sortBy = s) }
     fun reset() { _filters.value = RoutineFilters() }
     private fun <T> Set<T>.toggle(x: T) = if (x in this) this - x else this + x
-    val filteredRoutines= combine(_routines, filtersFlow) { list, f -> list.applyFilters(f) }
+    val filteredRoutines= combine(_routines, filtersFlow) { list, f -> list.applyFilters(f, favorites.value) }
         .flowOn(Dispatchers.Default)
 }
 

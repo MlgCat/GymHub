@@ -37,10 +37,6 @@ class PublicRoutineListFragment: Fragment() {
 
     var _routineAdapter: RoutineAdapter? = null
     val routineAdapter: RoutineAdapter get() = _routineAdapter!!
-
-    val favorites = Favorites()
-    val favoritesList = favorites.observeFavorites()
-
     private val muscleChips = mutableMapOf<String, Chip>()
 
     override fun onCreateView(

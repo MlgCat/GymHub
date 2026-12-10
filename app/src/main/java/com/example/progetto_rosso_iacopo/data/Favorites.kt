@@ -5,7 +5,9 @@ import com.example.progetto_rosso_iacopo.utils.FetchResult
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.example.progetto_rosso_iacopo.utils.fetch
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.awaitAll
@@ -38,8 +40,8 @@ class Favorites(
         }
     }
 
-    suspend fun getFavoriteIds(): List<String> =
-        requireFavorites().get().await().documents.map { it.id }
+    suspend fun getFavoriteIds(): Set<String> =
+        requireFavorites().get().await().documents.map { it.id }.toSet()
 
     suspend fun setFavorite(workoutRoutineId: String, isFavorite: Boolean) {
         val ref = requireFavorites().document(workoutRoutineId)
@@ -48,6 +50,15 @@ class Favorites(
         } else {
             ref.delete().await()
         }
+    }
+
+    suspend fun getFavoriteCount(workoutRoutineId: String): Long {
+        return db.collectionGroup("favorites")
+            .whereEqualTo(FieldPath.documentId(), workoutRoutineId)
+            .count()
+            .get(AggregateSource.SERVER)
+            .await()
+            .count
     }
 
     suspend fun toggleFavorite(workoutRoutineId: String) {

@@ -4,6 +4,7 @@ import { initializeApp, getApps } from "firebase-admin/app";
 import { getFirestore, Timestamp, FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
 import "dotenv/config";
+import { ResponseSchema } from "firebase-functions/ai/types/gemini/v1beta";
 
 
 
@@ -16,27 +17,29 @@ const GEMINI_FALLBACK1 = "gemini-3.5-flash-lite";
 const GEMINI_FALLBACK2 = "gemini-3.1-flash-lite";
 
 //3.8 non usato perchè quasi sempre non disponibile
-const MODELS = [GEMINI_FALLBACK1, GEMINI_FALLBACK2];
+const MODELS = [/*GEMINI_FALLBACK1,*/ GEMINI_MODEL, GEMINI_FALLBACK2];
 
 const RETRYABLE = [429, 500, 503, 504]; // ritento sullo stesso modello
 const NEXT_MODEL = [400, 404]; // passo subito al modello successivo
-const PER_CALL_TIMEOUT_MS = 20_000;
-const TOTAL_BUDGET_MS = 50_000; // il client Android scade a ~70s
+const PER_CALL_TIMEOUT_MS = 30_000;
+const TOTAL_BUDGET_MS = 60_000; // il client Android scade a ~70s
 const WINDOW_MS = 60*60*1000 // limite di 1 ora
 
-const MUSCLE_GROUPS = ["petto", "dorso", "spalle", "bicipiti", "tricipiti", "gambe", "glutei", "addome"] as const;
+const MUSCLE_GROUPS = ["petto", "dorso", "spalle", "bicipiti", "tricipiti", "gambe", "glutei", "addome", "cardio"] as const;
 const EQUIPMENT = ["manubri", "bilanciere", "macchinari", "cavi", "corpo libero", "kettlebell", "elastici", "panca", "palestra completa"] as const;
-const EXPERIENCE_LEVELS = ["principiante", "intermedio", "avanzato"]
+const EXPERIENCE_LEVELS = ["principiante", "intermedio", "avanzato"] as const;
+const LIMITATIONS = ["nessuna","ginocchio","schiena","spalla","anca","cardiovascolare", "altro" ] as const;
+const GOAL = ["ipertrofia", "forza", "dimagrimento", "tonificazione", "resistenza"] as const;
 
 initializeApp();
 const  db = getFirestore();
 
 const RequestSchema = z.object({
-  goal: z.string().min(1).max(200),
+  goal: z.enum(GOAL),
   experienceLevel: z.enum(EXPERIENCE_LEVELS),
   muscleGroups: z.array(z.enum(MUSCLE_GROUPS)).max(15),
   equipment: z.array(z.enum(EQUIPMENT)).max(20),
-  limitations: z.array(z.string().max(100)).max(10),
+  limitations: z.array(z.enum(LIMITATIONS)).max(10),
   additionalRequests: z.string().max(500),
 });
 
@@ -79,7 +82,6 @@ const WorkoutGeminiSchema = {
   },
 };
 
-type WorkoutResponse = z.infer<typeof WorkoutSchema>;
 type WorkoutRequest = z.infer<typeof RequestSchema>;
 
 interface UsageMetadata {
@@ -105,44 +107,45 @@ interface GeminiResponse {
   usageMetadata?: UsageMetadata;
 }
 
+const MetaSchema = z.object({
+  // usage grezzo di Gemini
+  promptTokenCount: z.number(),
+  candidatesTokenCount: z.number(),
+  totalTokenCount: z.number(),
+  thoughtsTokenCount: z.number(),
+  cachedContentTokenCount: z.number(),
+  // tempi e modello (opzionali: li legge il benchmark Android)
+  llmMs: z.number().optional(),
+  totalMs: z.number().optional(), // lo aggiunge l'handler
+  model: z.string().optional(),
+  attempt: z.number().optional(),
+});
+ 
+const ResponseSchema = z.object({
+  workout: WorkoutSchema,
+  meta: MetaSchema,
+});
+ 
+type Workout = z.infer<typeof WorkoutSchema>;
+type Meta = z.infer<typeof MetaSchema>;
+type WorkoutResponse = z.infer<typeof ResponseSchema>; // { workout, meta }
+ 
 export const generateWorkout = onCall(
   {
     //secrets: [geminiApiKey],
     region: "europe-west1",
   },
   async (request) => {
+    const t0 = Date.now();
     console.log("[generateWorkout] invocata");
-    try{
-        if (!request.auth || !request.auth?.uid) {
-          throw new HttpsError("unauthenticated", "Login richiesto.");
-        }
-    } catch(e){
-      errorHandler(e);
+ 
+    if (!request.auth?.uid) {
+      throw new HttpsError("unauthenticated", "Login richiesto.");
     }
-    
-    const uid = request.auth.uid
-    const ref = db.doc(`users/${uid}`);
-
-    const remaining = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const now = Date.now();
-      const rl = snap.data()?.rateLimit;
-      const start = rl?.windowStart?.toMillis() ?? 0;
-      try{
-          if (now - start > WINDOW_MS) {
-            tx.set(ref, { rateLimit: { windowStart: Timestamp.fromMillis(now), count: 1 } }, { merge: true });
-            return LIMIT - 1;
-          }
-          if (rl.count >= LIMIT) {
-            throw new HttpsError("resource-exhausted", "Limite raggiunto, riprova più tardi");
-          }
-          tx.update(ref, { "rateLimit.count": FieldValue.increment(1) });
-          return LIMIT - rl.count - 1;
-        } catch (e) {
-        errorHandler(e);
-      }
-  });
-
+    const uid = request.auth.uid;
+ 
+    // 1) Valida PRIMA di consumare il rate limit:
+    //    una richiesta non valida non deve bruciare la quota dell'utente.
     const input = RequestSchema.safeParse(request.data);
     if (!input.success) {
       throw new HttpsError(
@@ -151,15 +154,170 @@ export const generateWorkout = onCall(
         input.error.flatten()
       );
     }
-
+ 
+    // 2) Rate limit (errorHandler deve rilanciare l'errore: idealmente ha tipo di ritorno `never`)
+    const ref = db.doc(`users/${uid}`);
+    try {
+      await db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const now = Date.now();
+        const rl = snap.data()?.rateLimit;
+        const start = rl?.windowStart?.toMillis() ?? 0;
+ 
+        if (!rl || now - start > WINDOW_MS) {
+          tx.set(
+            ref,
+            { rateLimit: { windowStart: Timestamp.fromMillis(now), count: 1 } },
+            { merge: true }
+          );
+          return;
+        }
+        if (rl.count >= LIMIT) {
+          throw new HttpsError(
+            "resource-exhausted",
+            "Limite raggiunto, riprova più tardi"
+          );
+        }
+        tx.update(ref, { "rateLimit.count": FieldValue.increment(1) });
+      });
+    } catch (e) {
+      errorHandler(e);
+    }
+ 
+    // 3) Generazione
     const prompt = buildPrompt(input.data);
     try {
-      return await callLLM(prompt, geminiApiKey/*.value()*/);
+      const { workout, meta } = await callLLM(prompt, geminiApiKey /*.value()*/);
+ 
+      // Il blocco meta esiste solo in emulatore o in ambiente di test con BENCH_META=true.
+      // In produzione la risposta resta identica a oggi: { name, description, exercises }.
+      const includeMeta =
+        process.env.FUNCTIONS_EMULATOR === "true" ||
+        process.env.BENCH_META === "true";
+ 
+      return includeMeta
+        ? { ...workout, meta: { ...meta, totalMs: Date.now() - t0 } }
+        : workout;
     } catch (e) {
       errorHandler(e);
     }
   }
 );
+ 
+async function generateWorkoutJson(
+  apiKey: string,
+  system: string,
+  user: string,
+  model: string = GEMINI_MODEL,
+  timeoutMs: number = PER_CALL_TIMEOUT_MS
+): Promise<WorkoutResponse> {
+  let res: Response;
+  // NB: tolta la riga `apiKey = geminiApiKey`: sovrascriveva il parametro.
+  // La chiave arriva già da callLLM(prompt, geminiApiKey).
+ 
+  const tLlm = Date.now(); // PRIMA della chiamata al modello
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: system }],
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: user }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.3,
+            maxOutputTokens: 4096,
+            responseMimeType: "application/json",
+            responseSchema: WorkoutGeminiSchema,
+            thinkingConfig: { thinkingLevel: "low" },
+          },
+        }),
+      }
+    );
+  } catch (e) {
+    const isTimeout = (e as any)?.name === "TimeoutError";
+    console.error("Gemini fetch fallita", model, e);
+    throw new HttpsError(
+      isTimeout ? "deadline-exceeded" : "unavailable",
+      "Servizio di generazione non raggiungibile.",
+      { status: isTimeout ? 504 : 503 }
+    );
+  }
+ 
+  if (!res.ok) {
+    const errorText = await res.text();
+    console.error("Gemini error", model, res.status, errorText);
+    throw new HttpsError(
+      res.status === 429 ? "resource-exhausted" : "internal",
+      "Errore nella creazione della risposta",
+      { status: res.status }
+    );
+  }
+ 
+  const data = (await res.json()) as GeminiResponse;
+  const llmMs = Date.now() - tLlm; // ora misura davvero fetch + download del body
+ 
+  if (data.promptFeedback?.blockReason) {
+    console.error("Prompt bloccato da Gemini", data.promptFeedback);
+    throw new HttpsError(
+      "failed-precondition",
+      "Richiesta non consentita dal modello."
+    );
+  }
+ 
+  const candidate = data?.candidates?.[0];
+  const content = extractText(candidate);
+  logResult(data, model); // logga l'usage anche per le chiamate che poi falliscono (pagate comunque)
+ 
+  if (candidate?.finishReason === "MAX_TOKENS") {
+    console.error("Risposta troncata", model);
+    throw new HttpsError("internal", "Errore nella creazione della risposta", {
+      reason: "truncated-llm-response",
+    });
+  }
+ 
+  if (!content) {
+    console.error("Risposta vuota", candidate?.finishReason);
+    throw new HttpsError("internal", "Risposta vuota dall'LLM.");
+  }
+ 
+  let workout: Workout;
+  try {
+    workout = WorkoutSchema.parse(JSON.parse(content));
+  } catch (e) {
+    console.error("Risposta LLM non valida", content, e);
+    throw new HttpsError("internal", "Errore nella creazione della risposta", {
+      reason: "invalid-llm-response",
+    });
+  }
+ 
+  return { workout, meta: buildMeta(data, llmMs, model) };
+}
+ 
+function buildMeta(res: GeminiResponse, llmMs: number, model: string): Meta {
+  const u = res.usageMetadata;
+  return {
+    promptTokenCount: u?.promptTokenCount ?? 0,
+    candidatesTokenCount: u?.candidatesTokenCount ?? 0,
+    totalTokenCount: u?.totalTokenCount ?? 0,
+    thoughtsTokenCount: u?.thoughtsTokenCount ?? 0, // fatturati come output
+    cachedContentTokenCount: u?.cachedContentTokenCount ?? 0,
+    llmMs,
+    model, // con il fallback tra modelli il prezzo per token può cambiare
+  };
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -171,7 +329,7 @@ async function callLLM(
   let lastErr: unknown;
 
   for (const model of MODELS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const remaining = deadline - Date.now();
       if (remaining < 3000) {
         throw (
@@ -183,13 +341,15 @@ async function callLLM(
       }
 
       try {
-        return await generateWorkoutJson(
+        const data = await generateWorkoutJson(
           apiKey,
           prompt.system,
           prompt.user,
           model,
-          Math.min(PER_CALL_TIMEOUT_MS, remaining)
+          Math.min(PER_CALL_TIMEOUT_MS, remaining),
         );
+        data.meta = {...data.meta, attempt:attempt};
+        return data;
       } catch (e) {
         lastErr = e;
         const status = getStatus(e);
@@ -204,7 +364,7 @@ async function callLLM(
         if (!status || !RETRYABLE.includes(status)) throw e;
 
         console.warn(
-          `[callLLM] ${model} fallito (${status}), tentativo ${attempt + 1}/2`
+          `[callLLM] ${model} fallito (${status}), tentativo ${attempt + 1}/3`
         );
         if (attempt === 0) await sleep(1000 + Math.random() * 500);
       }
@@ -264,101 +424,6 @@ function extractText(candidate?: GeminiCandidate): string {
       .map((p) => p.text ?? "")
       .join("") ?? ""
   );
-}
-
-async function generateWorkoutJson(
-  apiKey: string,
-  system: string,
-  user: string,
-  model: string = GEMINI_MODEL,
-  timeoutMs: number = PER_CALL_TIMEOUT_MS
-): Promise<WorkoutResponse> {
-  let res: Response;
-  apiKey = geminiApiKey
-  try {
-    res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        signal: AbortSignal.timeout(timeoutMs),
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: system }],
-          },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: user }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.3,
-            maxOutputTokens: 4096,
-            responseMimeType: "application/json",
-            responseSchema: WorkoutGeminiSchema,
-            thinkingConfig: { thinkingLevel: "low" },
-          },
-        }),
-      }
-    );
-  } catch (e) {
-    const isTimeout = (e as any)?.name === "TimeoutError";
-    console.error("Gemini fetch fallita", model, e);
-    throw new HttpsError(
-      isTimeout ? "deadline-exceeded" : "unavailable",
-      "Servizio di generazione non raggiungibile.",
-      { status: isTimeout ? 504 : 503 }
-    );
-  }
-
-  if (!res.ok) {
-    const errorText = await res.text();
-    console.error("Gemini error", model, res.status, errorText);
-    throw new HttpsError(
-      res.status === 429 ? "resource-exhausted" : "internal",
-      "Errore nella creazione della risposta",
-      { status: res.status }
-    );
-  }
-
-  const data = (await res.json()) as GeminiResponse;
-
-  if (data.promptFeedback?.blockReason) {
-    console.error("Prompt bloccato da Gemini", data.promptFeedback);
-    throw new HttpsError(
-      "failed-precondition",
-      "Richiesta non consentita dal modello."
-    );
-  }
-
-  const candidate = data?.candidates?.[0];
-  const content = extractText(candidate);
-  logResult(data, model);
-
-  if (candidate?.finishReason === "MAX_TOKENS") {
-    console.error("Risposta troncata", model);
-    throw new HttpsError("internal", "Errore nella creazione della risposta", {
-      reason: "truncated-llm-response",
-    });
-  }
-
-  if (!content) {
-    console.error("Risposta vuota", candidate?.finishReason);
-    throw new HttpsError("internal", "Risposta vuota dall'LLM.");
-  }
-
-  try {
-    return WorkoutSchema.parse(JSON.parse(content));
-  } catch (e) {
-    console.error("Risposta LLM non valida", content, e);
-    throw new HttpsError("internal", "Errore nella creazione della risposta", {
-      reason: "invalid-llm-response",
-    });
-  }
 }
 
 function getStatus(err: unknown): number | undefined {
