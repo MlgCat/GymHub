@@ -20,6 +20,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:textColor="@color/testo"
                 android:text="Genera la tua scheda di allenamento"
                 android:textSize="20sp"
                 android:textStyle="bold"
@@ -44,6 +45,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Obiettivo dell'allenamento"
+                        android:textColor="@color/testo"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:layout_marginTop="8dp" />
@@ -108,6 +110,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Livello di esperienza"
+                    android:textColor="@color/testo"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginTop="16dp" />
@@ -158,6 +161,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Gruppi muscolari da allenare"
+                        android:textColor="@color/testo"
                         android:textSize="16sp"
                         android:textStyle="bold"
                         android:layout_marginTop="16dp" />
@@ -255,6 +259,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Attrezzatura disponibile"
+                    android:textColor="@color/testo"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginTop="16dp" />
@@ -337,6 +342,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Limitazioni fisiche o problemi"
+                    android:textColor="@color/testo"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginTop="16dp" />
@@ -420,6 +426,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Richieste addizionali"
+                    android:textColor="@color/testo"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     android:layout_marginTop="16dp" />

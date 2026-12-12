@@ -90,8 +90,8 @@ fun Query.fetch(onSuccess: (QuerySnapshot)->Unit, result: MutableLiveData<FetchR
 fun DocumentReference.fetch(onSuccess: (DocumentSnapshot)->Unit,  result: MutableLiveData<FetchResult>){
     this.get().addOnSuccessListener(
         { document ->
-            result.value = FetchResult.Success
             onSuccess(document)
+            result.value = FetchResult.Success
         }
     ).addOnFailureListener ({exception->
         Log.e("FIRESTORE_CRITICAL", "Errore reale rilevato:", exception)

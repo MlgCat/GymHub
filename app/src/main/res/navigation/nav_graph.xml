@@ -29,6 +29,9 @@
         <action
             android:id="@+id/action_dashboardFragment_to_generateRoutineFragment"
             app2:destination="@id/generateRoutineFragment" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_favoriteRoutineListFragment"
+            app2:destination="@id/favoriteRoutineListFragment" />
     </fragment>
 
     <fragment
@@ -91,6 +94,16 @@
         tools:layout="@layout/fragment_routine_list">
         <action
             android:id="@+id/action_publicRoutineListFragment_to_routineDetailFragment"
+            app2:destination="@id/routineDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/favoriteRoutineListFragment"
+        android:name="com.example.progetto_rosso_iacopo.ui.workout.FavoriteRoutineListFragment"
+        android:label="Schede di allenamento pubbliche"
+        tools:layout="@layout/fragment_routine_list">
+        <action
+            android:id="@+id/action_favoriteRoutineListFragment_to_routineDetailFragment"
             app2:destination="@id/routineDetailFragment" />
     </fragment>
 

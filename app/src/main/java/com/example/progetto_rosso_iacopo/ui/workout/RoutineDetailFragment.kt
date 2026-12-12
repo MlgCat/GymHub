@@ -47,14 +47,11 @@ class RoutineDetailFragment: Fragment() {
         observeResults()
 
         viewModel.fetchRoutine(arguments?.getString("routineId")?:"")
-        if(viewModel.creatorId.value != viewModel.userId){
-            binding.llButtons.visibility = View.GONE
-        }
         binding.btnStartWorkout.setOnClickListener { onStartWorkoutClicked() }
         binding.btnEdit.setOnClickListener { val bundle = Bundle().apply {
                 putString("routineId", arguments?.getString("routineId")?:"")
             }
-            //findNavController().navigate(R.id.action_routineDetailFragment_to_editFragment, bundle)
+            findNavController().navigate(R.id.action_routineDetailFragment_to_editRoutineFragment, bundle)
         }
 
         binding.btnDelete.setOnClickListener {
@@ -80,6 +77,12 @@ class RoutineDetailFragment: Fragment() {
             when (result) {
                 is FetchResult.Success -> {
                     Log.d("Generic", "Scheda di allenamento trovate!")
+                    if(viewModel.creatorId.value != viewModel.userId){
+                        Log.d("test", "onViewCreated: creatorid=${viewModel.creatorId.value}, uid=${viewModel.userId}")
+                        binding.llButtons.visibility = View.GONE
+                    } else {
+                        binding.llButtons.visibility = View.VISIBLE
+                    }
                 }
 
                 is FetchResult.FirebaseError -> {

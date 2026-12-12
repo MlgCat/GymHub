@@ -30,7 +30,7 @@ import kotlin.collections.contains
 import kotlin.collections.set
 
 
-class PublicRoutineListFragment: Fragment() {
+open class PublicRoutineListFragment: Fragment() {
     val viewModel: RoutineListViewModel by viewModels()
     var _binding: FragmentRoutineListBinding? = null
     val binding: FragmentRoutineListBinding get() = _binding!!
@@ -67,10 +67,18 @@ class PublicRoutineListFragment: Fragment() {
                 launch { viewModel.filteredRoutines.collect { routineAdapter.submitList(it) } }
             }
         }
-
-        viewModel.fetchPublicRoutines()
+        updateTitle()
+        fetchRoutines()
         observeResults()
         setupFilterBar()
+    }
+
+    protected open fun fetchRoutines(){
+        viewModel.fetchPublicRoutines()
+    }
+
+    protected open fun updateTitle(){
+        binding.routineListTitle.setText("Schede della community")
     }
 
     fun onRoutineClicked(routine: WorkoutRoutine):Unit{

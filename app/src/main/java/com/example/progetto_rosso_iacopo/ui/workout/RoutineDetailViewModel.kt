@@ -50,6 +50,7 @@ class RoutineDetailViewModel: ViewModel(){
         _creatorName.value = workout?.title
         _description.value = workout?.description
         _exerciseList.value = workout?.exerciseList
+        _creatorId.value = workout?.creatorId
     }
 
     fun deleteRoutine(){

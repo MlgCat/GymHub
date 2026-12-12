@@ -9,6 +9,10 @@ import com.example.progetto_rosso_iacopo.data.model.Exercise
 import com.example.progetto_rosso_iacopo.data.model.Exercise.Companion.invoke
 import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
 import com.example.progetto_rosso_iacopo.data.model.WorkoutRoutine
+import com.example.progetto_rosso_iacopo.data.model.difficultyToLabel
+import com.example.progetto_rosso_iacopo.data.model.muscleGroupToLabel
+import com.example.progetto_rosso_iacopo.data.model.toDifficulty
+import com.example.progetto_rosso_iacopo.data.model.toMuscleGroup
 import com.example.progetto_rosso_iacopo.utils.FetchResult
 import com.example.progetto_rosso_iacopo.utils.asBindingProperty
 import com.example.progetto_rosso_iacopo.utils.fetch
@@ -142,6 +146,8 @@ class EditRoutineViewModel: ViewModel() {
         title.value = routine.title
         _description.value = routine.description
         _exerciseList.value = routine.exerciseList
+        _muscleGroups.value = routine.muscleGroups.map{ it->it.toMuscleGroup()?:return }.toSet()
+        _difficulty.value = routine.difficulty.toDifficulty()
     }
 
     fun saveRoutineToFirebase(){
@@ -162,6 +168,8 @@ class EditRoutineViewModel: ViewModel() {
         val uid = currentUser?.uid ?: "unknown_user"
         val userName = currentUser?.displayName ?: "Allenatore Anonimo"
         val list = _exerciseList.value ?: emptyList()
+        val difficulty = _difficulty.value?: Difficulty.BEGINNER
+        val muscleGroups = _muscleGroups.value?: emptySet()
 
         val db = FirebaseFirestore.getInstance()
         if (editedRoutineId.value == null){
@@ -176,7 +184,9 @@ class EditRoutineViewModel: ViewModel() {
             title=title,
             description=description,
             isPublic=isPublic,
-            exerciseList = list
+            exerciseList = list,
+            difficulty = difficulty.difficultyToLabel(),
+            muscleGroups = muscleGroups.map { it->it.muscleGroupToLabel() }
         )
         documentRef.set(newRoutine)
             .addOnSuccessListener {

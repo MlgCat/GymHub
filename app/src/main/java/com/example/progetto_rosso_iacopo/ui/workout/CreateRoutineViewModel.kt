@@ -146,7 +146,7 @@ class CreateRoutineViewModel : ViewModel()  {
             difficulty = difficulty,
             muscleGroups = muscleGroups,
             equipment = equipment,
-            ).withDerivedFields()
+            )
         newDocumentRef.set(newRoutine)
             .addOnSuccessListener {
                 android.util.Log.d("FIREBASE_DEBUG", "Salvato su Firebase con l'ID di Firestore: $id")

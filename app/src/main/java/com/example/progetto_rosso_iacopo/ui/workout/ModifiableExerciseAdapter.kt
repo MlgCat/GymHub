@@ -10,6 +10,8 @@ import com.example.progetto_rosso_iacopo.data.model.Exercise
 import com.example.progetto_rosso_iacopo.R
 import androidx.core.content.ContextCompat
 import android.graphics.Color
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 
 class ModifiableExerciseAdapter(val onEditClicked:(exercise: Exercise, exercisePos:Int)->Unit, val onDeleteClicked:(Int)->Unit): RecyclerView.Adapter<ModifiableExerciseAdapter.ModifiableExerciseViewHolder>() {
 
@@ -54,12 +56,29 @@ class ModifiableExerciseAdapter(val onEditClicked:(exercise: Exercise, exerciseP
                 text2.text = "${exercise.sets}x${exercise.reps} - Recupero: ${exercise.restTimeSeconds}s"
                 btnDelete.setOnClickListener { onDelete(exercisePos) }
                 btnEdit.setOnClickListener { onEdit(exercise, exercisePos) }
+                val card = itemView as MaterialCardView
+                val density = card.resources.displayMetrics.density
+
                 if (isHighlighted) {
-                    val color = ContextCompat.getColor(itemView.rootView.context, R.color.teal_200)
-                    itemView.rootView.setBackgroundColor(color)
-                }
-                else {
-                    itemView.rootView.setBackgroundColor(Color.TRANSPARENT)
+                    card.setCardBackgroundColor(
+                        MaterialColors.getColor(card, com.google.android.material.R.attr.colorSecondaryContainer)
+                    )
+                    card.strokeColor =
+                        MaterialColors.getColor(card, com.google.android.material.R.attr.colorPrimarySurface)
+                    card.strokeWidth = (2 * density).toInt()
+                } else {
+                    card.setCardBackgroundColor(
+                        MaterialColors.getColor(
+                            card,
+                            com.google.android.material.R.attr.colorSurface
+                        )
+                    )
+                    card.strokeColor =
+                        MaterialColors.getColor(
+                            card,
+                            com.google.android.material.R.attr.colorOutlineVariant
+                        )
+                    card.strokeWidth = (1 * density).toInt()
                 }
             }
         }

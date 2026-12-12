@@ -21,6 +21,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
             android:text="@string/routines_list_title"
+            android:textColor="?attr/colorOnSurface"
             android:textAlignment="center"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -46,7 +47,8 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="20dp">
 
                 <HorizontalScrollView
                     android:layout_width="0dp"
@@ -58,7 +60,7 @@
                         android:id="@+id/chipsMuscles"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        app:singleLine="true" />
+                        app:singleLine="false" />
                 </HorizontalScrollView>
 
                 <com.google.android.material.button.MaterialButton

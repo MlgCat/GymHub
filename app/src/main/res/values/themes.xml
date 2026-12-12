@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Progetto_Rosso_Iacopo" parent="Theme.Material3.Light.NoActionBar" />
+    <style name="Theme.Progetto_Rosso_Iacopo"
+    parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/lime</item>
+        <item name="colorOnPrimary">@color/nero</item>
+        <item name="colorPrimaryContainer">@color/lime</item>
+        <item name="colorOnPrimaryContainer">@color/nero</item>
+        <item name="colorSecondaryContainer">@color/superficie_alta</item>
+        <item name="colorOnSecondaryContainer">@color/testo</item>
+        <item name="android:colorBackground">@color/nero</item>
+        <item name="colorSurface">@color/superficie</item>
+        <item name="colorOnSurface">@color/testo</item>
+        <item name="colorOnSurfaceVariant">@color/testo_secondario</item>
+        <item name="android:statusBarColor">@color/nero</item>
+    </style>
+    <style name="ThemeOverlay.GymHub.Toolbar" parent="ThemeOverlay.Material3.Dark.ActionBar">
+        <item name="colorControlNormal">@color/nero</item>
+    </style>
 </resources>

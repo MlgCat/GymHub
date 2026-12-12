@@ -11,6 +11,7 @@ import com.example.progetto_rosso_iacopo.data.Favorites
 import com.example.progetto_rosso_iacopo.data.model.Difficulty
 import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
 import com.example.progetto_rosso_iacopo.data.model.WorkoutRoutine
+import com.example.progetto_rosso_iacopo.data.model.withDerivedFields
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -19,6 +20,7 @@ import com.example.progetto_rosso_iacopo.utils.RoutineFilters
 import com.example.progetto_rosso_iacopo.utils.SortBy
 import com.example.progetto_rosso_iacopo.utils.applyFilters
 import com.example.progetto_rosso_iacopo.utils.fetch
+import com.google.firebase.firestore.FieldPath
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -83,14 +86,26 @@ class RoutineListViewModel: ViewModel() {
 
     fun fetchPersonalRoutines(){
         repo.whereEqualTo("creatorId", currentUserId).fetch(
-            {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java)},
+            {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java).map{it.withDerivedFields()}},
             _result)
     }
 
     fun fetchPublicRoutines(){
         repo.whereEqualTo("public", true).fetch(
-            {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java)},
+            {querySnapShot-> _routines.value = querySnapShot.toObjects(WorkoutRoutine::class.java).map{it.withDerivedFields()}},
             _result)
+    }
+
+    fun fetchFavoriteRoutines() = viewModelScope.launch {
+        val ids = favoritesRepo.observeFavorites().first().toList()   // aspetta i preferiti veri
+        if (ids.isEmpty()) {
+            _routines.value = emptyList()
+            return@launch
+        }
+        repo.whereIn(FieldPath.documentId(), ids.take(30)).fetch(
+            { snap -> _routines.value = snap.toObjects(WorkoutRoutine::class.java).map { it.withDerivedFields() } },
+            _result
+        )
     }
 
     fun deleteRoutine(routine: WorkoutRoutine){
@@ -114,7 +129,10 @@ class RoutineListViewModel: ViewModel() {
     }
     fun setMaxDuration(min: Int?) = _filters.update { it.copy(maxDurationMin = min) }
     fun setSort(s: SortBy) = _filters.update { it.copy(sortBy = s) }
-    fun reset() { _filters.value = RoutineFilters() }
+    fun reset() {
+        _filters.value = RoutineFilters()
+        _query.value = ""
+    }
     private fun <T> Set<T>.toggle(x: T) = if (x in this) this - x else this + x
     val filteredRoutines= combine(_routines, filtersFlow) { list, f -> list.applyFilters(f, favorites.value) }
         .flowOn(Dispatchers.Default)

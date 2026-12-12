@@ -20,6 +20,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
             android:text="@{viewModel.title}"
+            android:textColor="@color/testo"
             android:textAlignment="center"
             android:textSize="24sp"
             android:textStyle="bold"
@@ -37,17 +38,21 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/routineDetailTitle"
-            tools:listitem="@android:layout/simple_list_item_2">
+            tools:listitem="@layout/view_exercise">
 
         </androidx.recyclerview.widget.RecyclerView>
 
+        <!-- Modifica / Elimina: nascosti di default, due pulsanti affiancati a pari larghezza -->
         <LinearLayout
             android:id="@+id/llButtons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
+            android:baselineAligned="false"
             android:orientation="horizontal"
-            android:textAlignment="center"
+            android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/btn_start_workout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -55,24 +60,44 @@
 
             <Button
                 android:id="@+id/btnEdit"
-                android:layout_width="wrap_content"
+                style="?attr/materialButtonTonalStyle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Modifica" />
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:minHeight="52dp"
+                android:text="Modifica"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_edit" />
 
             <Button
                 android:id="@+id/btnDelete"
-                android:layout_width="wrap_content"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:text="Elimina" />
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:minHeight="52dp"
+                android:text="Elimina"
+                android:textColor="?attr/colorError"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_delete"
+                app:iconTint="?attr/colorError"
+                app:strokeColor="?attr/colorError" />
         </LinearLayout>
 
         <Button
             android:id="@+id/btn_start_workout"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
             android:layout_marginBottom="24dp"
+            android:minHeight="60dp"
             android:text="Comincia ad allenarti"
-            android:textSize="20sp"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_play"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

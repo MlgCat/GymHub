@@ -16,8 +16,10 @@
             android:layout_height="wrap_content"
             android:background="?attr/colorPrimary"
             android:minHeight="?attr/actionBarSize"
-            android:theme="?attr/actionBarTheme"
-            app:layout_constraintTop_toTopOf="parent" />
+            android:theme="@style/ThemeOverlay.GymHub.Toolbar"
+            app:navigationIconTint="?attr/colorOnPrimary"
+            app:layout_constraintTop_toTopOf="parent"
+            app:titleTextColor="@color/nero" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/nav_host_fragment"
@@ -25,7 +27,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             app:defaultNavHost="true"
-            app:navGraph="@navigation/nav_graph" />
+            app:navGraph="@navigation/nav_graph"
+            />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

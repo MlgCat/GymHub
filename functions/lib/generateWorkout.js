@@ -15,7 +15,7 @@ const GEMINI_MODEL = "gemini-3.8-flash";
 const GEMINI_FALLBACK1 = "gemini-3.5-flash-lite";
 const GEMINI_FALLBACK2 = "gemini-3.1-flash-lite";
 //3.8 non usato perchè quasi sempre non disponibile
-const MODELS = [/*GEMINI_FALLBACK1,*/ GEMINI_MODEL, GEMINI_FALLBACK2];
+const MODELS = [GEMINI_FALLBACK1, GEMINI_FALLBACK2];
 const RETRYABLE = [429, 500, 503, 504]; // ritento sullo stesso modello
 const NEXT_MODEL = [400, 404]; // passo subito al modello successivo
 const PER_CALL_TIMEOUT_MS = 30000;
