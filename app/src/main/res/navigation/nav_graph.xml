@@ -55,6 +55,9 @@
         <action
             android:id="@+id/action_generateRoutineFragment_to_editRoutineFragment"
             app2:destination="@id/editRoutineFragment" />
+        <action
+            android:id="@+id/action_generateRoutineFragment_to_routineDetailFragment"
+            app2:destination="@id/routineDetailFragment" />
     </fragment>
 
     <fragment
@@ -100,7 +103,7 @@
     <fragment
         android:id="@+id/favoriteRoutineListFragment"
         android:name="com.example.progetto_rosso_iacopo.ui.workout.FavoriteRoutineListFragment"
-        android:label="Schede di allenamento pubbliche"
+        android:label="Preferiti"
         tools:layout="@layout/fragment_routine_list">
         <action
             android:id="@+id/action_favoriteRoutineListFragment_to_routineDetailFragment"

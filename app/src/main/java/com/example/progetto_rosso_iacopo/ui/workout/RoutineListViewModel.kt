@@ -20,6 +20,7 @@ import com.example.progetto_rosso_iacopo.utils.RoutineFilters
 import com.example.progetto_rosso_iacopo.utils.SortBy
 import com.example.progetto_rosso_iacopo.utils.applyFilters
 import com.example.progetto_rosso_iacopo.utils.fetch
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FieldPath
 
 import kotlinx.coroutines.Dispatchers
@@ -96,16 +97,27 @@ class RoutineListViewModel: ViewModel() {
             _result)
     }
 
-    fun fetchFavoriteRoutines() = viewModelScope.launch {
-        val ids = favoritesRepo.observeFavorites().first().toList()   // aspetta i preferiti veri
-        if (ids.isEmpty()) {
-            _routines.value = emptyList()
-            return@launch
+    fun fetchFavoriteRoutines() {
+        viewModelScope.launch {
+            val ids = favoritesRepo.observeFavorites().first().toList()
+            if (ids.isEmpty()) {
+                _routines.value = emptyList()
+                _result.value = FetchResult.Success
+                return@launch
+            }
+            val tasks = ids.map { id -> repo.document(id).get() }
+            Tasks.whenAllComplete(tasks).addOnSuccessListener {
+                _routines.value = tasks
+                    .filter { task -> task.isSuccessful && task.result.exists() }
+                    .mapNotNull { task ->
+                        val doc = task.result
+                        doc.toObject(WorkoutRoutine::class.java)
+                            ?.copy(id = doc.id)
+                            ?.withDerivedFields()
+                    }
+                _result.value = FetchResult.Success
+            }
         }
-        repo.whereIn(FieldPath.documentId(), ids.take(30)).fetch(
-            { snap -> _routines.value = snap.toObjects(WorkoutRoutine::class.java).map { it.withDerivedFields() } },
-            _result
-        )
     }
 
     fun deleteRoutine(routine: WorkoutRoutine){

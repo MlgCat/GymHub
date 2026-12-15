@@ -145,7 +145,7 @@ class GenerateRoutineFragment : Fragment() {
                     val bundle = Bundle().apply {
                         putString("routineId", routine.id)
                     }
-                    findNavController().navigate(R.id.action_generateRoutineFragment_to_editRoutineFragment, bundle)
+                    findNavController().navigate(R.id.action_generateRoutineFragment_to_routineDetailFragment, bundle)
                 }
                 is SaveResult.FirebaseError -> {
                     Toast.makeText(context,"Errore: ${result.message}", Toast.LENGTH_SHORT).show()

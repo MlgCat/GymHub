@@ -5,10 +5,13 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.firebase.auth.FirebaseAuth
 import androidx.lifecycle.ViewModel
+import androidx.work.WorkRequest
 import com.example.progetto_rosso_iacopo.data.model.Difficulty
 import com.example.progetto_rosso_iacopo.data.model.Exercise
 import com.example.progetto_rosso_iacopo.data.model.MuscleGroup
 import com.example.progetto_rosso_iacopo.data.model.WorkoutRoutine
+import com.example.progetto_rosso_iacopo.data.model.muscleGroupToLabel
+import com.example.progetto_rosso_iacopo.data.model.muscleGroupsToList
 import com.example.progetto_rosso_iacopo.data.model.toDifficulty
 import com.example.progetto_rosso_iacopo.data.model.toMuscleGroup
 import com.example.progetto_rosso_iacopo.ui.workout.SaveResult
@@ -17,6 +20,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.functions
 import kotlin.collections.flatMap
+import kotlin.enums.enumEntries
 
 class GenerateRoutineViewModel: ViewModel() {
 
@@ -108,11 +112,10 @@ class GenerateRoutineViewModel: ViewModel() {
         if (true) {
             functions.useEmulator("10.0.2.2", 5001)
         }
-        val requestMetadata= RequestMetadata(difficulty=workoutRequest.experienceLevel, muscleGroups=workoutRequest.muscleGroups, equipment=workoutRequest.equipment)
        functions.getHttpsCallable("generateWorkout")
              .call(workoutRequest.toFunctionData())
             .addOnSuccessListener { result ->
-                parseWorkout(result.data, requestMetadata)
+                parseWorkout(result.data, getRequestMetadata(workoutRequest))
                 _isLoading.value = false
             }
             .addOnFailureListener { e ->
@@ -130,6 +133,14 @@ class GenerateRoutineViewModel: ViewModel() {
                 _isLoading.value = false
             }
         _isLoading.value = true
+    }
+
+    fun getRequestMetadata(workoutRequest: WorkoutGenerationRequest): RequestMetadata{
+        var groups = workoutRequest.muscleGroups
+        if(groups.isEmpty()) {
+            groups = MuscleGroup.entries.map{it.muscleGroupToLabel()}
+        }
+        return RequestMetadata(difficulty=workoutRequest.experienceLevel, muscleGroups=groups, equipment=workoutRequest.equipment)
     }
 
     fun parseWorkout(data: Any?, requestMetadata: RequestMetadata): WorkoutRoutine? {

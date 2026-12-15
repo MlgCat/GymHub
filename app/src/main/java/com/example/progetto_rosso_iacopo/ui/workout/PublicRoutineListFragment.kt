@@ -81,7 +81,7 @@ open class PublicRoutineListFragment: Fragment() {
         binding.routineListTitle.setText("Schede della community")
     }
 
-    fun onRoutineClicked(routine: WorkoutRoutine):Unit{
+    protected open fun onRoutineClicked(routine: WorkoutRoutine):Unit{
         val bundle = Bundle().apply {
             putString("routineId", routine.id)
         }

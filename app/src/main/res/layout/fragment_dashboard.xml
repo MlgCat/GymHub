@@ -61,7 +61,7 @@
 
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                    <Button android:id="@+id/btnTest" style="?attr/borderlessButtonStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="testa prompt injection"/>
+                    <Button android:id="@+id/btnTest" style="?attr/borderlessButtonStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="testa prompt injection" android:visibility="gone"/>
                 </LinearLayout>
             </ScrollView>
             <!--

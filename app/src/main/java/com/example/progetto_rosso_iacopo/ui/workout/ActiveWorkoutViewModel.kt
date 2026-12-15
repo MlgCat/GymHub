@@ -38,6 +38,7 @@ class ActiveWorkoutViewModel(application: Application) : AndroidViewModel(applic
     val isTimerRunning: LiveData<Boolean> = _isTimerRunning
 
     private val _exerciseList: MutableLiveData<List<Exercise>> = MutableLiveData()
+    val exerciseList: LiveData<List<Exercise>> = _exerciseList
     private val _exerciseDescription: MutableLiveData<String> = MutableLiveData("")
     val exerciseDescription: LiveData<String> = _exerciseDescription
 
